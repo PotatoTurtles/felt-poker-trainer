@@ -3,7 +3,6 @@ dist/
 coverage/
 .env
 .env.*
-!.env.example
 prisma/dev.db
 npm-debug.log*
 yarn-debug.log*

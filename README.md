@@ -64,7 +64,7 @@ docker compose up -d db
 
 ### 2. Configure environment
 
-Copy `.env.example` to `.env`. Set `DATABASE_URL` to match your database choice. For local PostgreSQL, use port `5432` and your local role/password. For Docker Compose, the default URL is:
+Create a `.env` file in the project root. Set `DATABASE_URL` to match your database choice and provide a long, random `SESSION_SECRET`. For local PostgreSQL, use port `5432` and your local role/password. For Docker Compose, the default database URL is:
 
 ```dotenv
 DATABASE_URL="postgresql://poker_trainer:poker_local_password@localhost:5433/poker_trainer?schema=public"
@@ -140,7 +140,7 @@ The Express server accepts authenticated JPG, PNG, and WebP uploads up to 5 MB, 
 
 ## Security notes
 
-- `.env` and other local environment files are ignored by Git. Only placeholders belong in `.env.example`.
+- `.env` and other local environment files are ignored by Git. Keep credentials out of source control.
 - Use a unique, strong `SESSION_SECRET` and private database credentials outside local development.
 - Serve production traffic over HTTPS so secure session cookies can be used.
 - Use a dedicated Supabase secret key with only the required Storage permissions where supported.
