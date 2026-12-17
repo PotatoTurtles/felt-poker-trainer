@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  username     String        @unique
+  passwordHash String
+  avatarPath   String?
+  createdAt    DateTime      @default(now())
+  attempts     HandAttempt[]
+  progressImports ProgressImport[]
+  playDays     PlayDay[]
+}
+
+model HandAttempt {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode          String
+  position      String
+  hand          String
+  action        String
+  recommended   String
+  isCorrect     Boolean
+  actionCorrect Boolean  @default(false)
+  potOdds       Int?
+  potOddsGuess  Int?
+  betSize       Int?
+  createdAt     DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+model ProgressImport {
+  id              String   @id @default(cuid())
+  transferId      String
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hands           Int
+  correct         Int
+  easyHands       Int      @default(0)
+  easyCorrect     Int      @default(0)
+  mediumHands     Int      @default(0)
+  mediumCorrect   Int      @default(0)
+  hardHands       Int      @default(0)
+  hardCorrect     Int      @default(0)
+  streak          Int
+  resultingStreak Int
+  createdAt       DateTime @default(now())
+  @@unique([userId, transferId])
+  @@index([userId, createdAt])
+}
+
+model PlayDay {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      String
+  @@unique([userId, date])
+}
+
+model Session {
+  sid       String   @id
+  data      String
+  expiresAt DateTime
+  @@index([expiresAt])
+}
