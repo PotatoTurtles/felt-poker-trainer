@@ -15,7 +15,14 @@ const WebSocket = require('ws');
 const app = express();
 const prisma = new PrismaClient();
 const port = process.env.PORT || 3001;
+const isProduction = process.env.NODE_ENV === 'production';
 const sessionCookieName = 'felt.sid';
+if (isProduction) {
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    throw new Error('Set SESSION_SECRET to a random value of at least 32 characters in production.');
+  }
+  app.set('trust proxy', 1);
+}
 app.use(express.json());
 
 class PrismaSessionStore extends session.Store {
@@ -54,7 +61,7 @@ app.use(session({
   store: new PrismaSessionStore(),
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 7 * 24 * 60 * 60 * 1000 },
+  cookie: { httpOnly: true, sameSite: 'lax', secure: isProduction, maxAge: 7 * 24 * 60 * 60 * 1000 },
 }));
 
 passport.use(new LocalStrategy({ usernameField: 'email', passwordField: 'password' }, async (email, password, done) => {
@@ -465,4 +472,4 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: process.env.NODE_ENV === 'production' ? 'Something went wrong.' : error.message || 'Something went wrong.' });
 });
 
-app.listen(port, () => console.log(`Poker trainer API listening on http://localhost:${port}`));
+app.listen(port, '0.0.0.0', () => console.log(`Poker trainer API listening on port ${port}`));

@@ -125,12 +125,32 @@ SUPABASE_AVATAR_BUCKET="avatars"
 
 The Express server accepts authenticated JPG, PNG, and WebP uploads up to 5 MB, and stores the image in Supabase Storage. It stores only the object path in PostgreSQL. The `avatars` bucket must be public for the current profile image URLs; the server can create it on the first upload when the configured secret key has the required Storage permissions. Keep `SUPABASE_SECRET_KEY` server-side and never commit it or expose it to Vite/browser code. The application uses Passport sessions for login; Supabase Auth is not part of the sign-in flow.
 
+## Deploying to Railway
+
+The Express server serves both the API and the built React app, so deploy this repository as one Railway service alongside a PostgreSQL service.
+
+1. Create a Railway project from this GitHub repository and add a PostgreSQL service.
+2. Set these variables on the app service:
+
+   ```dotenv
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   NODE_ENV=production
+   SESSION_SECRET=YOUR_RANDOM_SECRET_AT_LEAST_32_CHARACTERS_LONG
+   ```
+
+   Replace `Postgres` with the exact Railway database service name if it differs. Add the Supabase variables above if profile picture uploads are enabled. Let Railway inject `PORT`.
+3. Use `npm run build` as the build command and `npm start` as the start command. Set the healthcheck path to `/api/health`.
+4. The current project uses `prisma db push` for schema setup and has no committed migration history. For a first deploy to a new empty database, run `npm run db:push` once after setting `DATABASE_URL`. Before relying on automated schema updates, add and commit a Prisma migration baseline; Railway's pre-deploy command can then run `npx prisma migrate deploy` for each release.
+5. The local PostgreSQL database is separate from Railway's database. Existing accounts, saved hands, and progress are not copied automatically; export and restore them if you want to retain local data.
+
+The Express server binds to Railway's injected port on `0.0.0.0`, trusts the HTTPS proxy in production so secure session cookies can be issued, and fails startup if `SESSION_SECRET` is missing or shorter than 32 characters.
+
 ## Environment variables
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | PostgreSQL connection string used by Prisma |
-| `SESSION_SECRET` | Yes outside local development | Secret used to sign session cookies |
+| `SESSION_SECRET` | Yes in production (32+ characters) | Secret used to sign session cookies |
 | `PORT` | No | Express port; defaults to `3001` |
 | `SUPABASE_URL` | For avatar uploads | Supabase project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | For avatar uploads | Supabase publishable API key |
